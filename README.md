@@ -1,39 +1,40 @@
-# 🏥 AI Hospital Resource Allocation System
+﻿# 🏥 AI Hospital Resource Allocation System
+
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Agentic%20Workflow-1C3C3C)](https://www.langchain.com/langgraph)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Frontend-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/nitesh-kumar-pandey/hospital_ai_system/actions/workflows/ci.yml/badge.svg)](https://github.com/nitesh-kumar-pandey/hospital_ai_system/actions/workflows/ci.yml)
 
 A production-ready AI-powered hospital triage and resource management system using **LangGraph**, **FastAPI**, and **Streamlit**.
 
+---
+
 ## 📐 Architecture
 
+```mermaid
+flowchart TD
+    UI["Streamlit Frontend<br/>(Admit Patient | Queue | Dashboard)"] -->|HTTP REST| API["FastAPI Backend<br/>(allocate | patients | discharge | resources | health)"]
+    API --> G["LangGraph Workflow"]
+    subgraph G [LangGraph Triage Pipeline]
+        direction LR
+        A[Intake Node] --> B[Priority AI<br/>Claude / Fallback]
+        B --> C[Resource Node]
+        C --> D[Optimizer Node]
+    end
+    D --> SVC["Services Layer<br/>(db, smart_doctor, explain, report, email)"]
+    SVC --> DB[("SQLite / PostgreSQL<br/>Beds | Doctors | Patients")]
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                     Streamlit Frontend                           │
-│   Admit Patient │ Patient Queue │ Dashboard                      │
-└────────────────────────┬────────────────────────────────────────┘
-                         │ HTTP (REST)
-┌────────────────────────▼────────────────────────────────────────┐
-│                     FastAPI Backend                              │
-│   POST /api/v1/allocate  │  GET /api/v1/patients                │
-│   POST /api/v1/discharge │  GET /api/v1/resources               │
-└────────────────────────┬────────────────────────────────────────┘
-                         │
-┌────────────────────────▼────────────────────────────────────────┐
-│                   LangGraph Workflow                             │
-│                                                                  │
-│  [Intake] → [Priority AI (Claude)] → [Resource] → [Optimizer]   │
-└────────────────────────┬────────────────────────────────────────┘
-                         │
-┌────────────────────────▼────────────────────────────────────────┐
-│                   SQLite / PostgreSQL                            │
-│        Beds │ Doctors │ Patients                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
+
+---
 
 ## 🚀 Quick Start
 
 ### 1. Clone & Install
 
 ```bash
-git clone <repo>
+git clone [https://github.com/nitesh-kumar-pandey/hospital_ai_system.git](https://github.com/nitesh-kumar-pandey/hospital_ai_system.git)
 cd hospital_ai_system
 pip install -r requirements.txt
 ```
@@ -48,14 +49,12 @@ cp .env.example .env
 ### 3. Run Backend (FastAPI)
 
 ```bash
-cd hospital_ai_system
 uvicorn app.main:app --reload --port 8000
 ```
 
 ### 4. Run Frontend (Streamlit) — in a new terminal
 
 ```bash
-cd hospital_ai_system
 streamlit run frontend/streamlit_app.py
 ```
 
@@ -63,15 +62,18 @@ streamlit run frontend/streamlit_app.py
 
 - **Streamlit UI:** http://localhost:8501
 - **API Docs:** http://localhost:8000/docs
+- **Health Check:** http://localhost:8000/health
 
 ---
 
 ## 🗂️ Project Structure
 
-```
+```text
 hospital_ai_system/
+├── .github/workflows/
+│   └── ci.yml                     # Automated Python syntax check
 ├── app/
-│   ├── main.py                    # FastAPI entrypoint + CORS
+│   ├── main.py                    # FastAPI entrypoint (lifespan + CORS)
 │   ├── routes/
 │   │   └── patient_routes.py      # REST endpoints
 │   ├── graph/
@@ -83,15 +85,22 @@ hospital_ai_system/
 │   │       ├── resource.py        # Resource DB fetch
 │   │       └── optimizer.py       # Bed/doctor assignment logic
 │   ├── services/
-│   │   └── db_service.py          # SQLite with thread-safe locking
+│   │   ├── db_services.py         # SQLite with thread-safe locking
+│   │   ├── email_service.py       # Email notifications
+│   │   ├── explain_service.py     # Triage decision explanation
+│   │   ├── report_service.py      # Report generation
+│   │   └── smart_doctor_service.py # Doctor matching & assignment
 │   ├── models/
 │   │   └── schemas.py             # Pydantic request/response models
 │   └── utils/
-│       └── logger.py              # Structured logging
+│       └── __init__.py
 ├── frontend/
 │   └── streamlit_app.py           # Full Streamlit UI
-├── requirements.txt
 ├── .env.example
+├── .gitignore
+├── CONTRIBUTING.md
+├── LICENSE
+├── requirements.txt
 └── README.md
 ```
 
@@ -101,10 +110,10 @@ hospital_ai_system/
 
 ### LangGraph Pipeline
 
-1. **Intake Node** — Validates and normalizes patient data, assigns UUID, timestamps.
-2. **Priority Node (Claude AI)** — Sends symptoms + vitals to Claude, gets structured JSON with `priority_level`, `priority_score`, and `reasoning`. Falls back to rule-based scoring if LLM fails.
+1. **Intake Node** — Validates and normalizes patient data, assigns UUID, and records timestamps.
+2. **Priority Node (Claude AI)** — Evaluates symptoms and vitals with Claude to produce structured JSON (`priority_level`, `priority_score`, `reasoning`). Falls back to rule-based scoring if the LLM fails.
 3. **Resource Node** — Fetches live counts of available ICU beds, general beds, and doctors from the database.
-4. **Optimizer Node** — Atomically allocates the best available bed and doctor based on priority. Handles waiting queue if no resources are free.
+4. **Optimizer Node** — Atomically allocates the best available bed and doctor based on priority, placing patients in a waiting queue when resources are full.
 
 ### Priority Levels
 
@@ -118,6 +127,9 @@ hospital_ai_system/
 ---
 
 ## 🌐 API Reference
+
+### `GET /health`
+Health check endpoint returning `{ "status": "ok" }`.
 
 ### `POST /api/v1/allocate`
 Admit and triage a patient.
@@ -140,7 +152,7 @@ Admit and triage a patient.
 List all patients.
 
 ### `POST /api/v1/discharge/{patient_id}`
-Discharge patient and free bed/doctor.
+Discharge a patient and free their assigned bed/doctor.
 
 ### `GET /api/v1/resources`
 Get current resource counts.
@@ -164,11 +176,15 @@ Get current resource counts.
 
 - LLM failure → rule-based priority fallback
 - Resource conflict → thread lock on allocation
-- Missing fields → validation errors returned before graph runs
+- Missing fields → validation errors returned before the graph runs
 - API errors → HTTP 500 with detail message
 
 ---
 
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
 ## 📄 License
 
-MIT
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
