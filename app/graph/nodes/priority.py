@@ -65,7 +65,7 @@ Rules:
 def _rule_based_priority(vitals: dict, symptoms: str) -> str:
      symptoms_lower = symptoms.lower()
      critical_kw = ["cardiac arrest", "not breathing", "unconscious", "seizure", "stroke"]
-     high_kw = ["chest pain", "difficulty breathing", "severe bleeding" "head injury"]
+     high_kw = ["chest pain", "difficulty breathing", "severe bleeding", "head injury"]
 
      if any(k in symptoms_lower for k in critical_kw):
           return "Critical"

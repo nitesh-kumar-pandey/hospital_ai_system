@@ -5,7 +5,6 @@ from app.graph.nodes.priority import priority_node
 from app.graph.nodes.resource import resource_node
 from app.graph.nodes.optimizer import optimizer_node
 
-
 def should_continue(state: dict) -> str:
      """Route based on errors."""
      if state.get("errors"):
