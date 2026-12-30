@@ -7,7 +7,7 @@ on:
     branches: [ "main", "master" ]
 
 jobs:
-  syntax-check:
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,5 +18,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest httpx
+
       - name: Check Python syntax
-        run: python -m compileall app frontend
+        run: python -m compileall app frontend tests
+
+      - name: Run smoke tests
+        run: pytest -v
